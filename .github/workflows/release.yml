@@ -45,7 +45,7 @@ jobs:
       - name: Package offline web app bundles
         run: |
           mkdir -p artifacts bundle
-          cp index.html README.md bundle/
+          cp index.html styles.css registry.js app.js manifest.json sw.js README.md bundle/
           (cd bundle && zip -r ../artifacts/pdf-monk-web.zip .)
           tar -czf artifacts/pdf-monk-web.tar.gz -C bundle .
           cp index.html artifacts/pdf-monk-web-standalone.html

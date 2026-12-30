@@ -1,0 +1,16 @@
+{
+  "name": "PDF Monk — Calm Offline PDF & Image Studio",
+  "short_name": "PDF Monk",
+  "description": "100% local, offline PDF toolkit and Image Studio matching PDF Monk Android.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FCFAF8",
+  "theme_color": "#FF5E14",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23FF5E14'/%3E%3Ccircle cx='96' cy='76' r='34' fill='%23FFD4B8'/%3E%3Cpath d='M52 152c0-28 20-46 44-46s44 18 44 46' fill='%23FFF1E8'/%3E%3Ccircle cx='96' cy='76' r='44' fill='none' stroke='%23FFC145' stroke-width='6' opacity='0.7'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
