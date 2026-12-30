@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-skin="saffron">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Monk Web — Calm Offline Studio</title>
+  <meta name="description" content="PDF Monk Web App — 100% client-side offline studio with Image Studio (Crop, Rotate, Compress), Watermark Studio (Text & Image + Borders), Visual Compare, and 4-theme UI." />
+  <style>
+    :root {
+      --primary: #e8621c;
+      --primary-soft: rgba(232, 98, 28, 0.12);
+      --bg: #f6f4f0;
+      --surface: #ffffff;
+      --surface-alt: #efece6;
+      --text: #1c1815;
+      --muted: #6c645d;
+      --border: rgba(28, 24, 21, 0.10);
+      --success: #1b8a5a;
+      --danger: #d13838;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --radius: 18px;
+      --shadow: 0 6px 24px rgba(24, 18, 12, 0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #121110;
+      --surface: #1d1b19;
+      --surface-alt: #272421;
+      --text: #f5f2ed;
+      --muted: #a89f96;
+      --border: rgba(255, 255, 255, 0.10);
+      --nav-bg: rgba(29, 27, 25, 0.94);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+    }
+    [data-skin="oneui"] { --primary: #387aff; --primary-soft: rgba(56, 122, 255, 0.14); --radius: 22px; }
+    [data-skin="ios"] { --primary: #007aff; --primary-soft: rgba(0, 122, 255, 0.12); --radius: 16px; }
+    [data-skin="m3e"] { --primary: #6750a4; --primary-soft: rgba(103, 80, 164, 0.14); --radius: 24px; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 98px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .brand-dot {
+      width: 28px; height: 28px; border-radius: 9px; background: var(--primary);
+      color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 800;
+    }
+    .badge {
+      font-size: 11px; font-weight: 600; color: var(--primary);
+      background: var(--primary-soft); padding: 3px 9px; border-radius: 999px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      width: 36px; height: 36px; border-radius: 11px; cursor: pointer;
+      display: grid; place-items: center; font-size: 16px;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 18px 16px 24px; }
+    .screen { display: none; flex-direction: column; gap: 14px; }
+    .screen.active { display: flex; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    .hero { display: flex; flex-direction: column; gap: 10px; padding: 22px; }
+    .hero h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0; }
+    .search {
+      width: 100%; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); padding: 12px 14px; border-radius: 14px; font-size: 14px; outline: none;
+    }
+    .search:focus { border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .tool-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; cursor: pointer; text-align: left; color: var(--text);
+      transition: transform .12s, border-color .12s;
+    }
+    .tool-card:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .tool-icon {
+      width: 36px; height: 36px; border-radius: 11px; background: var(--primary-soft);
+      color: var(--primary); display: grid; place-items: center; font-size: 18px; margin-bottom: 10px;
+    }
+    .tool-title { font-weight: 600; font-size: 14px; margin: 0 0 3px; }
+    .tool-sub { font-size: 12px; color: var(--muted); margin: 0; }
+    .seg {
+      display: flex; background: var(--surface-alt); border-radius: 14px; padding: 4px; gap: 4px;
+    }
+    .seg button {
+      flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 600;
+      font-size: 13px; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+      border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .btn {
+      border: 0; border-radius: 13px; padding: 11px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-glass { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-row { display: flex; gap: 10px; align-items: center; }
+    .btn-row .grow { flex: 1; }
+    .preview-box {
+      background: #181716; border-radius: 14px; min-height: 260px; max-height: 400px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      position: relative; padding: 10px;
+    }
+    .preview-box canvas, .preview-box img { max-width: 100%; max-height: 370px; border-radius: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="text"] {
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-alt); color: var(--text); font-size: 14px;
+    }
+    .swatches { display: flex; gap: 10px; align-items: center; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .swatch.active { border-color: var(--text); transform: scale(1.08); }
+    /* Detached Bottom Navigation Pill + Side FAB (matches Android v2.0 UI Grammar) */
+    .bottom-dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px; z-index: 30;
+      width: min(calc(100% - 24px), 470px);
+    }
+    .nav-pill {
+      flex: 1; height: 60px; background: var(--nav-bg); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-around; padding: 0 6px;
+    }
+    .nav-tab {
+      border: 0; background: transparent; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    }
+    .nav-tab.active { color: var(--primary); background: var(--primary-soft); }
+    .nav-tab span.ico { font-size: 17px; line-height: 1; }
+    .scan-fab {
+      width: 56px; height: 56px; border-radius: 50%; border: 0;
+      background: var(--primary); color: #fff; font-size: 22px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); flex-shrink: 0;
+    }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat { background: var(--surface-alt); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat b { display: block; font-size: 18px; }
+    .stat span { font-size: 11px; color: var(--muted); }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">M</div>
+      <span>PDF Monk</span>
+      <span class="badge">Web · Offline</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="icon-btn" id="themeToggle" title="Toggle Dark/Light">◐</button>
+      <a class="icon-btn" href="https://t.me/PDFmonk" target="_blank" title="Telegram Updates" style="text-decoration:none;">✈</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="screen-home">
+      <div class="card hero">
+        <span class="badge" style="width:max-content;">100% Client-Side · Zero Uploads</span>
+        <h1>Calm document tools,<br />right in your browser.</h1>
+        <p class="muted" id="homeMeta">Loading tools…</p>
+        <input class="search" id="homeSearch" placeholder="Search tools (Image, Watermark, Compare)…" />
+      </div>
+
+      <div class="row-between">
+        <strong style="font-size:15px;">Featured Studio Tools</strong>
+        <button class="chip" onclick="goTab('tools')">All tools</button>
+      </div>
+      <div class="grid-2" id="featuredGrid"></div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <strong>Recent Exports</strong>
+          <span class="muted" id="recentCount">0 files</span>
+        </div>
+        <div id="recentList" class="muted">Processed images &amp; watermarked sheets appear here.</div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="screen" id="screen-tools">
+      <div class="row-between">
+        <h2 style="margin:0;">Tools</h2>
+        <span class="badge" id="toolsCountBadge">0 tools</span>
+      </div>
+      <input class="search" id="toolsSearch" placeholder="Search tools…" />
+      <div class="grid-3" id="allToolsGrid"></div>
+    </section>
+
+    <!-- IMAGE STUDIO (Crop | Rotate | Compress) -->
+    <section class="screen" id="screen-image">
+      <div class="row-between">
+        <h2 style="margin:0;">Image Studio</h2>
+        <button class="chip" onclick="goTab('tools')">← Tools</button>
+      </div>
+      <div class="card row-between">
+        <div>
+          <strong id="imgTitle">Select an image</strong>
+          <p class="muted" id="imgSub">Crop, rotate, B&amp;W, compress &amp; shrink size offline</p>
+        </div>
+        <label class="btn btn-glass" style="cursor:pointer;">
+          Choose
+          <input type="file" id="imgInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="seg" id="imgTabs">
+        <button class="active" data-it="0">Crop</button>
+        <button data-it="1">Rotate</button>
+        <button data-it="2">Compress</button>
+      </div>
+
+      <div class="card" id="imgPanel0">
+        <div class="row-between" style="margin-bottom:8px;">
+          <strong>Drag corners or pick preset</strong>
+          <button class="chip" onclick="resetCrop()">Reset</button>
+        </div>
+        <div class="preview-box"><canvas id="cropCanvas" width="480" height="320"></canvas></div>
+        <div class="chips" style="margin-top:10px;">
+          <button class="chip" onclick="setAspect(null)">Free</button>
+          <button class="chip" onclick="setAspect(1)">1:1</button>
+          <button class="chip" onclick="setAspect(4/3)">4:3</button>
+          <button class="chip" onclick="setAspect(16/9)">16:9</button>
+          <button class="chip" onclick="setAspect(35/45)">Passport</button>
+        </div>
+      </div>
+
+      <div class="card" id="imgPanel1" style="display:none;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <strong>Rotate, Flip &amp; Color</strong>
+          <button class="chip" onclick="resetTransform()">Reset</button>
+        </div>
+        <div class="preview-box"><canvas id="rotCanvas" width="480" height="320"></canvas></div>
+        <div class="chips" style="margin-top:10px;">
+          <button class="chip" onclick="rotDeg=(rotDeg+270)%360;renderImage()">↺ 90° L</button>
+          <button class="chip" onclick="rotDeg=(rotDeg+90)%360;renderImage()">↻ 90° R</button>
+          <button class="chip" onclick="rotDeg=(rotDeg+180)%360;renderImage()">180°</button>
+          <button class="chip" id="flipChip" onclick="flipH=!flipH;this.classList.toggle('active',flipH);renderImage()">Flip H</button>
+          <button class="chip" id="bwChip" onclick="isBw=!isBw;this.classList.toggle('active',isBw);renderImage()">B&amp;W</button>
+        </div>
+      </div>
+
+      <div class="card" id="imgPanel2" style="display:none;flex-direction:column;gap:12px;">
+        <div>
+          <strong>Format</strong>
+          <div class="chips" style="margin-top:6px;">
+            <button class="chip active" data-fmt="image/jpeg" onclick="setFmt(this)">JPG</button>
+            <button class="chip" data-fmt="image/webp" onclick="setFmt(this)">WEBP</button>
+            <button class="chip" data-fmt="image/png" onclick="setFmt(this)">PNG</button>
+          </div>
+        </div>
+        <div>
+          <div class="row-between">
+            <strong id="qualLabel">Quality · 85%</strong>
+            <span class="badge" id="liveSizePill">Waiting for image…</span>
+          </div>
+          <input type="range" id="qualSlider" min="15" max="100" value="85" />
+        </div>
+        <div>
+          <strong>Resize Max Side</strong>
+          <div class="chips" style="margin-top:6px;">
+            <button class="chip active" onclick="setMaxDim(this,0)">Original</button>
+            <button class="chip" onclick="setMaxDim(this,2048)">2048px</button>
+            <button class="chip" onclick="setMaxDim(this,1280)">1280px</button>
+            <button class="chip" onclick="setMaxDim(this,800)">800px</button>
+          </div>
+        </div>
+        <input type="text" id="imgOutName" value="Image_Monk" placeholder="Output name" />
+      </div>
+
+      <div class="btn-row" id="imgActions">
+        <button class="btn btn-glass" onclick="downloadImage()">Save</button>
+        <button class="btn btn-primary grow" id="imgContinueBtn" onclick="nextImgTab()">Continue to Rotate →</button>
+      </div>
+    </section>
+
+    <!-- WATERMARK STUDIO -->
+    <section class="screen" id="screen-watermark">
+      <div class="row-between">
+        <h2 style="margin:0;">Watermark Studio</h2>
+        <button class="chip" onclick="goTab('tools')">← Tools</button>
+      </div>
+      <div class="card">
+        <div class="preview-box" style="background:#efece6;">
+          <canvas id="wmCanvas" width="420" height="560" style="background:#fff;"></canvas>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="seg" id="wmModeSeg">
+          <button class="active" onclick="wmMode='text';setWmSeg(0);renderWm()">Text Watermark</button>
+          <button onclick="wmMode='image';setWmSeg(1);renderWm()">Image Watermark</button>
+        </div>
+        <div id="wmTextControls">
+          <input type="text" id="wmText" value="CONFIDENTIAL" oninput="renderWm()" placeholder="Watermark text" />
+        </div>
+        <div id="wmImgControls" style="display:none;" class="row-between">
+          <label class="btn btn-glass" style="cursor:pointer;">
+            Pick Watermark Image
+            <input type="file" id="wmImgInput" accept="image/*" hidden />
+          </label>
+          <button class="chip" id="wmTileChip" onclick="wmTiled=!wmTiled;this.classList.toggle('active',wmTiled);renderWm()">Tiled Grid</button>
+        </div>
+        <div>
+          <strong>Page Border</strong>
+          <div class="chips" style="margin-top:6px;">
+            <button class="chip active" onclick="setBorder(this,'none')">None</button>
+            <button class="chip" onclick="setBorder(this,'thin')">Thin</button>
+            <button class="chip" onclick="setBorder(this,'bold')">Bold</button>
+            <button class="chip" onclick="setBorder(this,'double')">Double</button>
+          </div>
+        </div>
+        <div class="swatches">
+          <div class="swatch active" style="background:#e8621c" onclick="setWmColor(this,'#e8621c')"></div>
+          <div class="swatch" style="background:#555b66" onclick="setWmColor(this,'#555b66')"></div>
+          <div class="swatch" style="background:#c42a2e" onclick="setWmColor(this,'#c42a2e')"></div>
+          <div class="swatch" style="background:#2361c7" onclick="setWmColor(this,'#2361c7')"></div>
+          <div class="swatch" style="background:#1e1e24" onclick="setWmColor(this,'#1e1e24')"></div>
+        </div>
+        <label class="muted">Lighted / Opacity: <b id="wmOpVal">28%</b><input type="range" id="wmOp" min="5" max="85" value="28" oninput="wmOpVal.textContent=this.value+'%';renderWm()" /></label>
+        <label class="muted">Angle: <b id="wmAngVal">40°</b><input type="range" id="wmAng" min="-60" max="60" value="40" oninput="wmAngVal.textContent=this.value+'°';renderWm()" /></label>
+        <button class="btn btn-primary" onclick="downloadWm()">Download Watermarked Sheet</button>
+      </div>
+    </section>
+
+    <!-- COMPARE -->
+    <section class="screen" id="screen-compare">
+      <div class="row-between">
+        <h2 style="margin:0;">Visual Compare</h2>
+        <button class="chip" onclick="goTab('tools')">← Tools</button>
+      </div>
+      <div class="card row-between">
+        <label class="btn btn-glass" style="flex:1;cursor:pointer;">Pick File 1<input type="file" id="cmp1" accept="image/*" hidden /></label>
+        <label class="btn btn-glass" style="flex:1;cursor:pointer;">Pick File 2<input type="file" id="cmp2" accept="image/*" hidden /></label>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="seg" id="cmpSeg">
+          <button class="active" onclick="cmpMode=0;setCmpSeg(0);renderCmp()">Diff</button>
+          <button onclick="cmpMode=1;setCmpSeg(1);renderCmp()">Split</button>
+          <button onclick="cmpMode=2;setCmpSeg(2);renderCmp()">File 1</button>
+          <button onclick="cmpMode=3;setCmpSeg(3);renderCmp()">File 2</button>
+        </div>
+        <div class="preview-box"><canvas id="cmpCanvas" width="520" height="360"></canvas></div>
+        <label class="muted">Zoom: <b id="cmpZoomVal">100%</b><input type="range" min="100" max="300" value="100" oninput="cmpZoomVal.textContent=this.value+'%';cmpCanvas.style.transform='scale('+(this.value/100)+')'" /></label>
+      </div>
+    </section>
+
+    <!-- FILES -->
+    <section class="screen" id="screen-files">
+      <h2 style="margin:0;">Files</h2>
+      <div class="card" id="filesList"><p class="muted">Your exported files from this browser session appear here. Nothing leaves your device.</p></div>
+    </section>
+
+    <!-- PROFILE / SETTINGS -->
+    <section class="screen" id="screen-profile">
+      <h2 style="margin:0;">Profile &amp; Settings</h2>
+      <div class="card">
+        <strong>Appearance</strong>
+        <p class="muted" style="margin:4px 0 10px;">Matches PDF Monk Android theme skins</p>
+        <div class="chips" id="skinChips">
+          <button class="chip active" onclick="setSkin(this,'saffron')">Calm Saffron</button>
+          <button class="chip" onclick="setSkin(this,'oneui')">One UI</button>
+          <button class="chip" onclick="setSkin(this,'ios')">iOS</button>
+          <button class="chip" onclick="setSkin(this,'m3e')">Material 3E</button>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <strong>PDF Monk Platforms</strong>
+        <a class="btn btn-glass" href="https://github.com/yNeer/Pdf.Monk/releases/latest" target="_blank" style="text-decoration:none;">Download Android APK / Release</a>
+        <a class="btn btn-glass" href="https://t.me/PDFmonk" target="_blank" style="text-decoration:none;">Telegram Updates Channel</a>
+        <a class="btn btn-glass" href="https://t.me/Pdfmonkbot" target="_blank" style="text-decoration:none;">Bug Report &amp; Feature Bot</a>
+      </div>
+      <div class="card">
+        <strong>Open Source · Apache-2.0</strong>
+        <p class="muted" style="margin-top:4px;">Pure-Rust desktop app (Windows / Linux / Android) + zero-upload client-side Web Studio.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detached 4-Tab Pill + Circular Action FAB -->
+  <nav class="bottom-dock">
+    <div class="nav-pill">
+      <button class="nav-tab active" data-tab="home" onclick="goTab('home')"><span class="ico">⌂</span><span>Home</span></button>
+      <button class="nav-tab" data-tab="tools" onclick="goTab('tools')"><span class="ico">⊞</span><span>Tools</span></button>
+      <button class="nav-tab" data-tab="files" onclick="goTab('files')"><span class="ico">▤</span><span>Files</span></button>
+      <button class="nav-tab" data-tab="profile" onclick="goTab('profile')"><span class="ico">☺</span><span>Profile</span></button>
+    </div>
+    <button class="scan-fab" title="Open Image Studio" onclick="goTab('image')">+</button>
+  </nav>
+
+  <script>
+    const TOOLS = [
+      { id: 'image', title: 'Image Studio', sub: 'Crop, rotate, B&W & compress', icon: '🖼', featured: true },
+      { id: 'watermark', title: 'Watermark Studio', sub: 'Text, lighted image & borders', icon: '💧', featured: true },
+      { id: 'compare', title: 'Visual Compare', sub: 'Pixel diff, split & zoom', icon: '⇄', featured: true },
+      { id: 'files', title: 'Files (Vault)', sub: 'Local session exports', icon: '▤', featured: true },
+      { id: 'profile', title: 'Themes & Skins', sub: 'Calm Saffron, One UI, iOS, M3E', icon: '🎨', featured: false },
+    ];
+    const exportsLog = [];
+    document.getElementById('homeMeta').textContent = `${TOOLS.length} browser tools · zero server uploads`;
+    document.getElementById('toolsCountBadge').textContent = `${TOOLS.length} tools`;
+
+    function renderToolCards(list, elId) {
+      document.getElementById(elId).innerHTML = list.map(t =>
+        `<button class="tool-card" onclick="goTab('${t.id}')">
+          <div class="tool-icon">${t.icon}</div>
+          <p class="tool-title">${t.title}</p>
+          <p class="tool-sub">${t.sub}</p>
+        </button>`
+      ).join('');
+    }
+    renderToolCards(TOOLS.filter(t => t.featured), 'featuredGrid');
+    renderToolCards(TOOLS, 'allToolsGrid');
+    document.getElementById('toolsSearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      renderToolCards(TOOLS.filter(t => (t.title + t.sub).toLowerCase().includes(q)), 'allToolsGrid');
+    });
+    document.getElementById('homeSearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      renderToolCards(TOOLS.filter(t => (t.title + t.sub).toLowerCase().includes(q)), 'featuredGrid');
+    });
+
+    function goTab(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + id) || document.getElementById('screen-home');
+      target.classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      if (id === 'watermark') renderWm();
+      if (id === 'image') renderImage();
+    }
+
+    document.getElementById('themeToggle').onclick = () => {
+      const h = document.documentElement;
+      h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+    };
+    function setSkin(btn, skin) {
+      document.documentElement.dataset.skin = skin;
+      document.querySelectorAll('#skinChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // --- IMAGE STUDIO ---
+    let srcImg = null, origBytes = 0, imgTab = 0, rotDeg = 0, flipH = false, isBw = false;
+    let outFmt = 'image/jpeg', maxDim = 0;
+    let crop = { l: 0, t: 0, r: 1, b: 1 };
+    const cropCanvas = document.getElementById('cropCanvas');
+    const rotCanvas = document.getElementById('rotCanvas');
+    const cropCtx = cropCanvas.getContext('2d');
+    const rotCtx = rotCanvas.getContext('2d');
+
+    document.querySelectorAll('#imgTabs button').forEach(btn => {
+      btn.onclick = () => switchImgTab(Number(btn.dataset.it));
+    });
+    function switchImgTab(i) {
+      imgTab = i;
+      document.querySelectorAll('#imgTabs button').forEach((b, idx) => b.classList.toggle('active', idx === i));
+      [0,1,2].forEach(k => document.getElementById('imgPanel'+k).style.display = k === i ? (k===2?'flex':'block') : 'none');
+      const cont = document.getElementById('imgContinueBtn');
+      cont.textContent = i === 0 ? 'Continue to Rotate →' : i === 1 ? 'Continue to Compress →' : 'Save Image';
+      cont.onclick = i < 2 ? () => switchImgTab(i + 1) : downloadImage;
+      renderImage();
+    }
+    function nextImgTab() { if (imgTab < 2) switchImgTab(imgTab + 1); else downloadImage(); }
+
+    document.getElementById('imgInput').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      origBytes = f.size;
+      const img = new Image();
+      img.onload = () => {
+        srcImg = img; crop = { l:0, t:0, r:1, b:1 }; rotDeg = 0; flipH = false; isBw = false;
+        document.getElementById('imgTitle').textContent = f.name;
+        document.getElementById('imgSub').textContent = `${img.width}×${img.height} · ${fmtBytes(f.size)}`;
+        renderImage();
+      };
+      img.src = URL.createObjectURL(f);
+    };
+
+    function resetCrop() { crop = { l:0, t:0, r:1, b:1 }; renderImage(); }
+    function resetTransform() { rotDeg = 0; flipH = false; isBw = false; document.getElementById('flipChip').classList.remove('active'); document.getElementById('bwChip').classList.remove('active'); renderImage(); }
+    function setAspect(ratio) {
+      if (!ratio || !srcImg) return resetCrop();
+      const ir = srcImg.width / srcImg.height;
+      const tr = ratio / ir;
+      const w = tr >= 1 ? 1 : tr, h = tr >= 1 ? 1 / tr : 1;
+      crop = { l: (1-w)/2, t: (1-h)/2, r: (1+w)/2, b: (1+h)/2 };
+      renderImage();
+    }
+    function setFmt(btn) {
+      outFmt = btn.dataset.fmt;
+      btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      updateSizeEstimate();
+    }
+    function setMaxDim(btn, px) {
+      maxDim = px;
+      btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      updateSizeEstimate();
+    }
+    document.getElementById('qualSlider').oninput = e => {
+      document.getElementById('qualLabel').textContent = `Quality · ${e.target.value}%`;
+      updateSizeEstimate();
+    };
+
+    function renderImage() {
+      if (!srcImg) {
+        cropCtx.clearRect(0,0,cropCanvas.width,cropCanvas.height);
+        rotCtx.clearRect(0,0,rotCanvas.width,rotCanvas.height);
+        return;
+      }
+      // Crop preview
+      const cw = 480, ch = Math.round(cw * srcImg.height / srcImg.width);
+      cropCanvas.width = cw; cropCanvas.height = Math.min(ch, 360);
+      cropCtx.filter = isBw ? 'grayscale(1)' : 'none';
+      cropCtx.drawImage(srcImg, 0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.filter = 'none';
+      const l = crop.l * cropCanvas.width, t = crop.t * cropCanvas.height, r = crop.r * cropCanvas.width, b = crop.b * cropCanvas.height;
+      cropCtx.fillStyle = 'rgba(0,0,0,0.45)';
+      cropCtx.fillRect(0,0,cropCanvas.width,t);
+      cropCtx.fillRect(0,b,cropCanvas.width,cropCanvas.height-b);
+      cropCtx.fillRect(0,t,l,b-t);
+      cropCtx.fillRect(r,t,cropCanvas.width-r,b-t);
+      cropCtx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      cropCtx.lineWidth = 2.5; cropCtx.strokeRect(l, t, r-l, b-t);
+      [[l,t],[r,t],[r,b],[l,b]].forEach(([x,y]) => {
+        cropCtx.beginPath(); cropCtx.arc(x,y,8,0,Math.PI*2); cropCtx.fillStyle='#fff'; cropCtx.fill();
+        cropCtx.beginPath(); cropCtx.arc(x,y,5,0,Math.PI*2); cropCtx.fillStyle=cropCtx.strokeStyle; cropCtx.fill();
+      });
+
+      // Rotate preview (using cropped result directly!)
+      const out = buildProcessedCanvas();
+      rotCanvas.width = out.width; rotCanvas.height = out.height;
+      rotCtx.drawImage(out, 0, 0);
+      updateSizeEstimate();
+    }
+
+    let dragCorner = -1;
+    cropCanvas.addEventListener('pointerdown', e => {
+      if (!srcImg) return;
+      const rect = cropCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width, y = (e.clientY - rect.top) / rect.height;
+      const pts = [[crop.l,crop.t],[crop.r,crop.t],[crop.r,crop.b],[crop.l,crop.b]];
+      let best = -1, bd = 0.08;
+      pts.forEach(([px,py],i) => { const d = Math.hypot(px-x, py-y); if (d < bd) { bd = d; best = i; } });
+      dragCorner = best;
+    });
+    cropCanvas.addEventListener('pointermove', e => {
+      if (dragCorner < 0) return;
+      const rect = cropCanvas.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      if (dragCorner === 0) { crop.l = Math.min(x, crop.r-0.1); crop.t = Math.min(y, crop.b-0.1); }
+      if (dragCorner === 1) { crop.r = Math.max(x, crop.l+0.1); crop.t = Math.min(y, crop.b-0.1); }
+      if (dragCorner === 2) { crop.r = Math.max(x, crop.l+0.1); crop.b = Math.max(y, crop.t+0.1); }
+      if (dragCorner === 3) { crop.l = Math.min(x, crop.r-0.1); crop.b = Math.max(y, crop.t+0.1); }
+      renderImage();
+    });
+    window.addEventListener('pointerup', () => dragCorner = -1);
+
+    function buildProcessedCanvas() {
+      const c = document.createElement('canvas');
+      const sx = crop.l * srcImg.width, sy = crop.t * srcImg.height;
+      const sw = (crop.r - crop.l) * srcImg.width, sh = (crop.b - crop.t) * srcImg.height;
+      const swap = rotDeg === 90 || rotDeg === 270;
+      let tw = swap ? sh : sw, th = swap ? sw : sh;
+      if (maxDim > 0 && Math.max(tw, th) > maxDim) {
+        const s = maxDim / Math.max(tw, th); tw *= s; th *= s;
+      }
+      c.width = Math.max(1, Math.round(tw)); c.height = Math.max(1, Math.round(th));
+      const ctx = c.getContext('2d');
+      ctx.filter = isBw ? 'grayscale(1)' : 'none';
+      ctx.translate(c.width/2, c.height/2);
+      if (flipH) ctx.scale(-1, 1);
+      ctx.rotate(rotDeg * Math.PI / 180);
+      const dw = swap ? c.height : c.width, dh = swap ? c.width : c.height;
+      ctx.drawImage(srcImg, sx, sy, sw, sh, -dw/2, -dh/2, dw, dh);
+      return c;
+    }
+
+    function updateSizeEstimate() {
+      if (!srcImg) return;
+      const c = buildProcessedCanvas();
+      const q = Number(document.getElementById('qualSlider').value) / 100;
+      c.toBlob(b => {
+        if (!b) return;
+        const pct = origBytes > 0 ? Math.round(((b.size - origBytes) / origBytes) * 100) : 0;
+        document.getElementById('liveSizePill').textContent = `${fmtBytes(origBytes)} → ~${fmtBytes(b.size)} (${pct > 0 ? '+' : ''}${pct}%)`;
+      }, outFmt, q);
+    }
+
+    function downloadImage() {
+      if (!srcImg) return alert('Choose an image first.');
+      const c = buildProcessedCanvas();
+      const q = Number(document.getElementById('qualSlider').value) / 100;
+      const ext = outFmt === 'image/png' ? 'png' : outFmt === 'image/webp' ? 'webp' : 'jpg';
+      const name = (document.getElementById('imgOutName').value || 'Image_Monk') + '.' + ext;
+      c.toBlob(b => {
+        const url = URL.createObjectURL(b);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+        addExport(name, b.size, url);
+      }, outFmt, q);
+    }
+
+    // --- WATERMARK STUDIO ---
+    let wmMode = 'text', wmImg = null, wmTiled = false, wmBorder = 'none', wmColor = '#e8621c';
+    function setWmSeg(i) {
+      document.querySelectorAll('#wmModeSeg button').forEach((b,idx) => b.classList.toggle('active', idx===i));
+      document.getElementById('wmTextControls').style.display = i===0 ? 'block' : 'none';
+      document.getElementById('wmImgControls').style.display = i===1 ? 'flex' : 'none';
+    }
+    function setBorder(btn, style) {
+      wmBorder = style;
+      btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active'); renderWm();
+    }
+    function setWmColor(el, c) {
+      wmColor = c;
+      el.parentElement.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active'); renderWm();
+    }
+    document.getElementById('wmImgInput').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const img = new Image(); img.onload = () => { wmImg = img; renderWm(); };
+      img.src = URL.createObjectURL(f);
+    };
+    function renderWm() {
+      const cv = document.getElementById('wmCanvas'), ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.fillStyle = '#eceae6';
+      for (let i=0;i<11;i++) ctx.fillRect(36, 48 + i*42, cv.width - 72 - (i%3)*40, 8);
+      if (wmBorder !== 'none') {
+        ctx.strokeStyle = wmColor;
+        ctx.lineWidth = wmBorder === 'bold' ? 6 : wmBorder === 'double' ? 3 : 2;
+        ctx.strokeRect(18, 18, cv.width-36, cv.height-36);
+        if (wmBorder === 'double') { ctx.lineWidth = 1.2; ctx.strokeRect(26, 26, cv.width-52, cv.height-52); }
+      }
+      const op = Number(document.getElementById('wmOp').value) / 100;
+      const ang = -Number(document.getElementById('wmAng').value) * Math.PI / 180;
+      ctx.save(); ctx.globalAlpha = op;
+      const drawAt = (cx, cy) => {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+        if (wmMode === 'image' && wmImg) {
+          const w = wmTiled ? 110 : 220, h = w * wmImg.height / wmImg.width;
+          ctx.drawImage(wmImg, -w/2, -h/2, w, h);
+        } else {
+          ctx.fillStyle = wmColor; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(document.getElementById('wmText').value || 'WATERMARK', 0, 8);
+        }
+        ctx.restore();
+      };
+      if (wmTiled || wmMode === 'text') {
+        for (const y of [120, 280, 440]) for (const x of [115, 305]) drawAt(x, y);
+      } else drawAt(cv.width/2, cv.height/2);
+      ctx.restore();
+    }
+    function downloadWm() {
+      const cv = document.getElementById('wmCanvas');
+      cv.toBlob(b => {
+        const url = URL.createObjectURL(b);
+        const a = document.createElement('a'); a.href = url; a.download = 'PDF_Monk_Watermarked.png'; a.click();
+        addExport('PDF_Monk_Watermarked.png', b.size, url);
+      });
+    }
+
+    // --- VISUAL COMPARE ---
+    let cmpImg1 = null, cmpImg2 = null, cmpMode = 0;
+    function setCmpSeg(i) { document.querySelectorAll('#cmpSeg button').forEach((b,idx) => b.classList.toggle('active', idx===i)); }
+    document.getElementById('cmp1').onchange = e => { const f=e.target.files[0]; if(!f)return; const i=new Image(); i.onload=()=>{cmpImg1=i;renderCmp();}; i.src=URL.createObjectURL(f); };
+    document.getElementById('cmp2').onchange = e => { const f=e.target.files[0]; if(!f)return; const i=new Image(); i.onload=()=>{cmpImg2=i;renderCmp();}; i.src=URL.createObjectURL(f); };
+    function renderCmp() {
+      const cv = document.getElementById('cmpCanvas'), ctx = cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      if (cmpMode === 2 && cmpImg1) return ctx.drawImage(cmpImg1, 0, 0, cv.width, cv.height);
+      if (cmpMode === 3 && cmpImg2) return ctx.drawImage(cmpImg2, 0, 0, cv.width, cv.height);
+      if (cmpMode === 1) {
+        if (cmpImg1) ctx.drawImage(cmpImg1, 0, 0, cv.width/2-3, cv.height);
+        if (cmpImg2) ctx.drawImage(cmpImg2, cv.width/2+3, 0, cv.width/2-3, cv.height);
+        return;
+      }
+      if (cmpImg1 && cmpImg2) {
+        const a = document.createElement('canvas'), b = document.createElement('canvas');
+        a.width=b.width=cv.width; a.height=b.height=cv.height;
+        const ca=a.getContext('2d'), cb=b.getContext('2d');
+        ca.drawImage(cmpImg1,0,0,cv.width,cv.height); cb.drawImage(cmpImg2,0,0,cv.width,cv.height);
+        const da=ca.getImageData(0,0,cv.width,cv.height), db=cb.getImageData(0,0,cv.width,cv.height);
+        const out = ctx.createImageData(cv.width, cv.height);
+        for (let k=0;k<da.data.length;k+=4) {
+          const d = Math.abs(da.data[k]-db.data[k]) + Math.abs(da.data[k+1]-db.data[k+1]) + Math.abs(da.data[k+2]-db.data[k+2]);
+          if (d > 65) { out.data[k]=255; out.data[k+1]=84; out.data[k+2]=56; out.data[k+3]=255; }
+          else { const m = 210 + Math.round((db.data[k]+db.data[k+1]+db.data[k+2])/15); out.data[k]=out.data[k+1]=out.data[k+2]=m; out.data[k+3]=255; }
+        }
+        ctx.putImageData(out, 0, 0);
+      }
+    }
+
+    function addExport(name, bytes, url) {
+      exportsLog.unshift({ name, bytes, url });
+      document.getElementById('recentCount').textContent = `${exportsLog.length} file${exportsLog.length===1?'':'s'}`;
+      const html = exportsLog.map(x => `<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--border);"><span>${x.name} <span class="muted">(${fmtBytes(x.bytes)})</span></span><a class="chip" href="${x.url}" download="${x.name}" style="text-decoration:none;">Download</a></div>`).join('');
+      document.getElementById('recentList').innerHTML = html;
+      document.getElementById('filesList').innerHTML = html;
+    }
+    function fmtBytes(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB'; }
+    renderWm();
+  </script>
+</body>
+</html>
